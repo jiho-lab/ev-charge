@@ -174,6 +174,12 @@ table.rates input{padding:8px;text-align:right;font-size:14px;font-variant-numer
   padding:3px 12px;font-size:12.5px;border:1px solid var(--border);border-radius:99px;
   background:transparent;color:var(--ink-3);cursor:pointer;font-family:inherit;
 }
+.pastrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
+.pastrow .pastnote{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
+.pastview{
+  flex:0 0 auto;padding:9px 16px;font-size:14px;font-weight:600;border:1px solid var(--border);
+  border-radius:10px;background:transparent;color:var(--accent);cursor:pointer;font-family:inherit;
+}
 .morebtn{
   display:block;width:100%;margin-top:10px;padding:9px 0;border:1px solid var(--border);border-radius:10px;
   background:transparent;color:var(--ink-3);font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;
@@ -251,10 +257,7 @@ nav.tabs button.on{color:var(--accent)}
   </div>
 </div>
 <div class="wrap carwrap">
-  <div class="seg" id="carSeg">
-    <button type="button" data-car="m3" class="on">모델 3</button>
-    <button type="button" data-car="my">모델 Y</button>
-  </div>
+  <div class="seg" id="carSeg"></div>
 </div></header>
 
 <div class="wrap">
@@ -447,6 +450,11 @@ nav.tabs button.on{color:var(--accent)}
     <div id="lastErrBox" class="hidden" style="margin-top:10px;font-size:12.5px;color:var(--danger);word-break:break-all"></div>
   </div>
 
+  <div class="card hidden" id="pastCarsCard">
+    <h2>지난 차량 <span style="font-weight:400;color:var(--ink-3)">— 기록은 영구 보관됩니다</span></h2>
+    <div id="pastCars"></div>
+  </div>
+
   <div class="card">
     <h2>업데이트 내역</h2>
     <div id="chLog" style="font-size:13.5px;line-height:1.9;color:var(--ink-2)"></div>
@@ -505,7 +513,7 @@ nav.tabs button.on{color:var(--accent)}
 
 <script>
 'use strict';
-const APP_VER = '30 (2026-07-15)';
+const APP_VER = '31 (2026-07-15)';
 // 주의: 아래 두 선언은 시드 주입(save 호출)보다 반드시 먼저 와야 함
 const BACKUP_URL = 'https://script.google.com/macros/s/AKfycbyJUA-w8falwPZa0uOmKND2MlHkfh4L2RoDwg4IAvw51X5BEnNscW-QPFgE6aBJzvv75g/exec'; // 구글시트 자동백업 (ho910830)
 let backupTimer = null;
@@ -520,6 +528,7 @@ window.addEventListener('error', function(ev){
   }catch(e){}
 });
 const CHANGELOG = [
+  ['v31','모델 3 판매 처리 — 상단에서 빼고 설정 "지난 차량"으로 이동 (기록 영구 보관, 언제든 조회)'],
   ['v30','7/5 일요일 심야충전 날짜 정정(3,035원 복원) · 자정 넘는 충전은 앞뒤 날짜 규칙을 각각 적용'],
   ['v29','6~7월 기존 기록도 개편된 요금으로 재계산 (전체 -4,646원)'],
   ['v28','2026-04-16 요금 개편 반영 — 여름·봄가을 최대부하 15~21시로 변경 · 봄가을 주말·공휴일 11~14시 50% 할인'],
@@ -560,6 +569,8 @@ const DEFAULT_RATES = {
   winter:{light:107.4, mid:154.9, max:217.5},
 };
 const CAR_NAME = {m3:'모델 3', my:'모델 Y'};
+const CAR_ARCHIVED = {m3:'2026년 7월 판매'}; // 지난 차량 — 기록은 영구 보존, 상단 버튼에서만 숨김
+function activeCars(){ return Object.keys(CAR_NAME).filter(c=>!CAR_ARCHIVED[c]); }
 // 2026년 6월 과거 데이터 (모델 3, 구글시트에서 이관)
 const SEED = [
   {id:'s2606-01', date:'2026-06-01', start:'09:00', end:'12:09', kwh:22, seg:{light:0,mid:14,max:8},    cost:4482,  odo:4000, hol:false},
@@ -823,12 +834,37 @@ function applyTheme(){
 document.querySelectorAll('#themeSeg button').forEach(b=> b.onclick = ()=>{
   DB.settings.theme = b.dataset.theme; save(); applyTheme();
 });
+// 상단 차량 버튼: 현재 타는 차만 표시. 지난 차량은 보고 있을 때만 임시로 나타남
 function applyCar(){
-  document.querySelectorAll('#carSeg button').forEach(b=>b.classList.toggle('on', b.dataset.car===DB.settings.car));
+  const cur = DB.settings.car;
+  const cars = activeCars();
+  if(CAR_ARCHIVED[cur] && !cars.includes(cur)) cars.unshift(cur);
+  $('#carSeg').innerHTML = cars.map(c=>
+    `<button type="button" data-car="${c}" class="${c===cur?'on':''}">${CAR_NAME[c]}${CAR_ARCHIVED[c]?' <span style="font-weight:400;opacity:.75">· 판매</span>':''}</button>`
+  ).join('');
+  $('#carSeg').style.gridTemplateColumns = `repeat(${cars.length},1fr)`;
+  document.querySelectorAll('#carSeg button').forEach(b=> b.onclick = ()=>{
+    DB.settings.car = b.dataset.car; save(); applyCar(); updateOdoHint(); syncFormToCar(); renderAll();
+  });
 }
-document.querySelectorAll('#carSeg button').forEach(b=> b.onclick = ()=>{
-  DB.settings.car = b.dataset.car; save(); applyCar(); updateOdoHint(); syncFormToCar(); renderAll();
-});
+function viewPastCar(c){ // 설정의 '지난 차량'에서 기록 보기
+  DB.settings.car = c; save(); applyCar(); updateOdoHint(); syncFormToCar(); renderAll();
+  switchPage('dash');
+}
+function renderPastCars(){
+  const past = Object.keys(CAR_ARCHIVED);
+  const card = $('#pastCarsCard');
+  if(!past.length){ card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  $('#pastCars').innerHTML = past.map(c=>{
+    const n = DB.records.filter(r=>r.car===c).length;
+    const cost = DB.records.filter(r=>r.car===c).reduce((a,r)=>a+r.cost,0);
+    return `<div class="pastrow">
+      <div><b>${CAR_NAME[c]}</b><span class="pastnote">${CAR_ARCHIVED[c]} · 기록 ${n}건 · 총 ${fmt(cost)}원</span></div>
+      <button type="button" class="pastview" onclick="viewPastCar('${c}')">기록 보기</button>
+    </div>`;
+  }).join('');
+}
 
 /* ==================== 월 네비 ==================== */
 function shiftMonth(d){
@@ -1276,6 +1312,12 @@ $('#inOdo').addEventListener('keydown', e=>{
 });
 
 $('#btnSave').onclick = ()=>{
+  if(CAR_ARCHIVED[DB.settings.car]){ // 판매한 차량에 실수로 기록 추가 방지
+    askConfirm(`${CAR_NAME[DB.settings.car]}는 판매한 차량입니다. 그래도 이 차에 기록을 추가할까요?`, '추가', ()=>{
+      try{ doSave(); }catch(err){ toast('저장 오류: '+err.message); }
+    });
+    return;
+  }
   try{ doSave(); }catch(err){
     toast('저장 오류: '+err.message);
     try{
@@ -1550,7 +1592,10 @@ if(!DB.settings.fix0705){
   save();
 }
 applyTheme();
+// 앱을 새로 열 때 판매한 차량이 선택돼 있으면 현재 타는 차로
+if(CAR_ARCHIVED[DB.settings.car] && activeCars().length){ DB.settings.car = activeCars()[0]; save(); }
 applyCar();
+renderPastCars();
 resetForm();
 applySession(); // 저장 안 한 충전 시작/종료 기록 복원
 renderRates();
