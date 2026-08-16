@@ -513,7 +513,7 @@ nav.tabs button.on{color:var(--accent)}
 
 <script>
 'use strict';
-const APP_VER = '31 (2026-07-15)';
+const APP_VER = '32 (2026-07-15)';
 // 주의: 아래 두 선언은 시드 주입(save 호출)보다 반드시 먼저 와야 함
 const BACKUP_URL = 'https://script.google.com/macros/s/AKfycbyJUA-w8falwPZa0uOmKND2MlHkfh4L2RoDwg4IAvw51X5BEnNscW-QPFgE6aBJzvv75g/exec'; // 구글시트 자동백업 (ho910830)
 let backupTimer = null;
@@ -528,6 +528,7 @@ window.addEventListener('error', function(ev){
   }catch(e){}
 });
 const CHANGELOG = [
+  ['v32','화이트 모델 Y 추가 · 기존 모델 Y는 블랙 모델 Y로 이름 변경'],
   ['v31','모델 3 판매 처리 — 상단에서 빼고 설정 "지난 차량"으로 이동 (기록 영구 보관, 언제든 조회)'],
   ['v30','7/5 일요일 심야충전 날짜 정정(3,035원 복원) · 자정 넘는 충전은 앞뒤 날짜 규칙을 각각 적용'],
   ['v29','6~7월 기존 기록도 개편된 요금으로 재계산 (전체 -4,646원)'],
@@ -568,7 +569,7 @@ const DEFAULT_RATES = {
   spring:{light:85.4, mid:97.2, max:102.1},
   winter:{light:107.4, mid:154.9, max:217.5},
 };
-const CAR_NAME = {m3:'모델 3', my:'모델 Y'};
+const CAR_NAME = {m3:'모델 3', my:'블랙 모델 Y', myw:'화이트 모델 Y'};
 const CAR_ARCHIVED = {m3:'2026년 7월 판매'}; // 지난 차량 — 기록은 영구 보존, 상단 버튼에서만 숨김
 function activeCars(){ return Object.keys(CAR_NAME).filter(c=>!CAR_ARCHIVED[c]); }
 // 2026년 6월 과거 데이터 (모델 3, 구글시트에서 이관)
