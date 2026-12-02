@@ -5,7 +5,7 @@
 
 ## 접속 주소
 
-- **앱**: https://jeahacompany.github.io/ev-charge/
+- **앱**: https://jiho-lab.github.io/ev-charge/
 - 폰에서는 브라우저 "홈 화면에 추가"로 앱처럼 사용
 
 ## 뭐로 만들었나 (구조)
@@ -34,7 +34,7 @@
 
 | 무엇 | 계정 | 비고 |
 |---|---|---|
-| GitHub 저장소 | github.com/jeahacompany/ev-charge | 계정 jeahacompany, 이 PC에 git 인증 저장됨 |
+| GitHub 저장소 | github.com/jiho-lab/ev-charge | 조직 jiho-lab(계정 jeahacompany 관리), 이 PC에 git 인증 저장됨 |
 | Apps Script 프로젝트 | ho910830@gmail.com | script.google.com → "제목 없는 프로젝트" |
 | 백업 스프레드시트 | ho910830@gmail.com 드라이브 | 파일명 "전기차충전 자동백업" |
 | 백업 API 주소 | index.html 안의 `BACKUP_URL` 상수 | 시크릿 아님(쓰기/읽기 전용 엔드포인트) |
